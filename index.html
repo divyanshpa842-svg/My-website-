@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Self Development Tracker</title>
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Header */
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+        .stat-card {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 25px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.3);
+        }
+
+        .stat-card i {
+            font-size: 2.5rem;
+            padding: 20px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            width: 80px;
+            height: 80px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .stat-card.completed i { background: linear-gradient(135deg, #56ab2f, #a8e6cf); }
+        .stat-card.progress i { background: linear-gradient(135deg, #f093fb, #f5576c); }
+        .stat-card.streak i { background: linear-gradient(135deg, #ffecd2, #fcb69f); }
+
+        .stat-card h3 {
+            font-size: 2rem;
+            font-weight: bold;
+            color: #333;
+        }
+
+        .stat-card p {
+            color: #666;
+            font-size: 1rem;
+        }
+
+        /* Form Styles */
+        .add-goal-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+            backdrop-filter: blur(10px);
+        }
+
+        .form-container h2 {
+            margin-bottom: 20px;
+            color: #333;
+        }
+
+        .input-group {
+            margin-bottom: 20px;
+        }
+
+        .input-group input,
+        .input-group select {
+            width: 100%;
+            padding: 15px;
+            border: 2px solid #e1e5e9;
+            border-radius: 12px;
+            font-size: 1rem;
+            transition: border-color 0.3s ease;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: none;
+            padding: 15px 30px;
+            border-radius: 12px;
+            font-size: 1.1rem;
+            cursor: pointer;
+            width: 100%;
+            transition: transform 0.3s ease;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+        }
+
+        /* Goals Section */
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .section-header h2 {
+            color: #333;
+            font-size: 1.8rem;
+        }
+
+        .filter-buttons {
+            display: flex;
+            gap: 10px;
+        }
+
+        .filter-btn {
+            padding: 10px 20px;
+            border: 2px solid #e1e5e9;
+            background: white;
+            border-radius: 25px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .filter-btn.active,
+        .filter-btn:hover {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border-color: #667eea;
+        }
+
+        .goals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .goal-card {
+            background: white;
+            border-radius: 15px;
+            padding: 25px;
+            box-shadow: 0 5px 20px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .goal-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+        }
+
+        .goal-card.completed {
+            opacity: 0.7;
+            border-left: 5px solid #56ab2f;
+        }
+
+        .goal-card.completed::before {
+            background: linear-gradient(90deg, #56ab2f, #a8e6cf);
+        }
+
+        .goal-card h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .goal-card .category {
+            display: inline-block;
+            padding: 5px 15px;
+            border-radius: 20px;
+            font-size: 0.85rem;
+            font-weight: bold;
+            margin-bottom: 15px;
+        }
+
+        .category.health { background: #a8e6cf; color: #2d5a3e; }
+        .category.learning { background: #ffd93d; color: #333; }
+        .category.career { background: #4ecdc4; color: #1a4d4d; }
+        .category.personal { background: #ff6b6b; color: white; }
+        .category.finance { background: #4dabf7; color: white; }
+        .category.relationships { background: #feca57; color: #333; }
+
+        .goal-card .deadline {
+            color: #666;
+            font-size: 0.9rem;
+            margin-bottom: 20px;
+        }
+
+        .goal-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .btn-small {
+            padding: 8px 16px;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.3s ease;
+            flex: 1;
+        }
+
+        .btn-complete {
+            background: #56ab2f;
+            color: white;
+        }
+
+        .btn-reopen {
+            background: #ffa726;
+            color: white;
+        }
+
+        .btn-delete {
+            background: #ff4757;
+            color: white;
+        }
+
+        .btn-small:hover {
+            transform: scale(1.05);
+        }
+
+        /* Chart Section */
+        .chart-section {
+            background: rgba(255, 255, 255, 0.95);
+            border-radius: 20px;
+            padding: 30px;
+            margin-top: auto;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+        }
+
+        #progressChart {
+            max-height: 400px;
+        }
+
+        /* Mobile Navigation */
+        .mobile-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(20px);
+            padding: 15px 20px;
+            display: none;
+            justify-content: space-around;
+            box-shadow: 0 -5px 20px rgba(0,0,0,0.1);
+            z-index: 1000;
+        }
+
+        .nav-btn {
+            background: none;
+            border: none;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 5px;
+            padding: 10px;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            color: #666;
+        }
+
+        .nav-btn i {
+            font-size: 1.5rem;
+        }
+
+        .nav-btn span {
+            font-size: 0.8rem;
+        }
+
+        .nav-btn.active {
+            color: #667eea;
+            background: rgba(102, 126, 234, 0.1);
+        }
+
+        /* Notifications */
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: -400px;
+            padding: 15px 20px;
+            border-radius: 10px;
+            color: white;
+            font-weight: bold;
+            z-index: 10000;
+            transition: right 0.3s ease;
+        }
+
+        .notification.show {
+            right: 20px;
+        }
+
+        .notification-success { background: #56ab2f; }
+        .notification-warning { background: #ff6b6b; }
+        .notification-info { background: #667eea; }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .container { padding: 15px; }
+            .header h1 { font-size: 2rem; }
+            .stats-grid { grid-template-columns: repeat(2, 1fr); gap: 15px; }
+            .goals-grid { grid-template-columns: 1fr; }
+            .section-header { flex-direction: column; align-items: flex-start; gap: 15px; }
+            .filter-buttons { width: 100%; justify-content: center; }
+            .mobile-nav { display: flex; }
+            .add-goal-section, .chart-section { margin-bottom: 80px; }
+        }
+
+        @media (max-width: 480px) {
+            .stats-grid { grid-template-columns: 1fr; }
+            .stat-card { padding: 20px; }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1><i class="fas fa-rocket"></i> Self Development Tracker</h1>
+            <p>Track your growth, celebrate progress, achieve greatness!</p>
+        </header>
+
+        <!-- Stats Overview -->
+        <section class="stats-grid">
+            <div class="stat-card">
+                <i class="fas fa-chart-line"></i>
+                <div>
+                    <h3 id="totalGoals">0</h3>
+                    <p>Total Goals</p>
+                </div>
+            </div>
+            <div class="stat-card completed">
+                <i class="fas fa-check-circle"></i>
+                <div>
+                    <h3 id="completedGoals">0</h3>
+                    <p>Completed</p>
+                </div>
+            </div>
+            <div class="stat-card progress">
+                <i class="fas fa-percentage"></i>
+                <div>
+                    <h3 id="progressPercent">0%</h3>
+                    <p>Progress</p>
+                </div>
+            </div>
+            <div class="stat-card streak">
+                <i class="fas fa-fire"></i>
+                <div>
+                    <h3 id="streakDays">0</h3>
+                    <p>Current Streak</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Add Goal Form -->
+        <section class="add-goal-section">
+            <div class="form-container">
+                <h2><i class="fas fa-plus"></i> Add New Goal</h2>
+                <form id="goalForm">
+                    <div class="input-group">
+                        <input type="text" id="goalTitle" placeholder="Goal title (e.g., Read 10 pages daily)" required>
+                    </div>
+                    <div class="input-group">
+                        <select id="goalCategory" required>
+                            <option value="">Select Category</option>
+                            <option value="health">Health & Fitness</option>
+                            <option value="learning">Learning</option>
+                            <option value="career">Career</option>
+                            <option value="personal">Personal Growth</option>
+                            <option value="finance">Finance</option>
+                            <option value="relationships">Relationships</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <input type="date" id="goalDeadline">
+                    </div>
+                    <button type="submit" class="btn-primary">
+                        <i class="fas fa-save"></i> Add Goal
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Goals List -->
+        <section class="goals-section">
+            <div class="section-header">
+                <h2><i class="fas fa-list"></i> My Goals</h2>
+                <div class="filter-buttons">
+                    <button class="filter-btn active" data-filter="all">All</button>
+                    <button class="filter-btn" data-filter="active">Active</button>
+                    <button class="filter-btn" data-filter="completed">Completed</button>
+                </div>
+            </div>
+            <div class="goals-grid" id="goalsContainer"></div>
+        </section>
+
+        <!-- Progress Chart -->
+        <section class="chart-section">
+            <canvas id="progressChart"></canvas>
+        </section>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-nav">
+        <button class="nav-btn active" data-tab="overview">
+            <i class="fas fa-home"></i><span>Overview</span>
+        </button>
+        <button class="nav-btn" data-tab="add">
+            <i class="fas fa-plus"></i><span>Add</span>
+        </button>
+        <button class="nav-btn" data-tab="goals">
+            <i class="fas fa-list"></i><span>Goals</span>
+        </button>
+        <button class="nav-btn" data-tab="chart">
+            <i class="fas fa-chart-bar"></i><span>Chart</span>
+        </button>
+    </nav>
+
+    <script>
+        class SelfDevelopmentTracker {
+            constructor() {
+                this.goals = JSON.parse(localStorage.getItem('goals')) || [];
+                this.currentStreak = parseInt(localStorage.getItem('streak')) || 0;
+                this.lastActivity = localStorage.getItem('lastActivity');
+                this.chart = null;
+                this.init();
+            }
+
+            init() {
+                this.checkDailyStreak();
+                this.updateStats();
+                this.renderGoals();
+                this.setupEventListeners();
+                this.updateStreak();
+                this.initChart();
+            }
+
+            checkDailyStreak() {
+                const today = new Date().toDateString();
+                if (this.lastActivity !== today) {
+                    const yesterday = new Date();
+                    yesterday.setDate(yesterday.getDate() - 1);
+                    if (this.lastActivity === yesterday.toDateString()) {
+                        this.currentStreak++;
+                    } else {
+                        this.currentStreak = 1;
+                    }
+                    localStorage.setItem('streak', this.currentStreak);
+                    localStorage.setItem('lastActivity', today);
+                }
+            }
+
+            updateStreak() {
+                document.getElementById('streakDays').textContent = this.currentStreak;
+            }
+
+            setupEventListeners() {
+                document.getElementById('goalForm').addEventListener('submit', (e) => {
+                    e.preventDefault();
+                    this.addGoal();
+                });
+
+                document.querySelectorAll('.filter-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.filterGoals(e.target.dataset.filter);
+                    });
+                });
+
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.addEventListener('click', (e) => {
+                        this.handleMobileNav(e.target.dataset.tab);
+                    });
+                });
+            }
+
+            addGoal() {
+                const title = document.getElementById('goalTitle').value;
+                const category = document.getElementById('goalCategory').value;
+                const deadline = document.getElementById('goalDeadline').value;
+
+                const goal = {
+                    id: Date.now(),
+                    title,
+                    category,
+                    deadline,
+                    completed: false,
+                    createdAt: new Date().toISOString()
+                };
+
+                this.goals.unshift(goal);
+                this.saveGoals();
+                this.renderGoals();
+                this.updateStats();
+                this.updateChart();
+                document.getElementById('goalForm').reset();
+                this.showNotification('Goal added successfully! 🚀', 'success');
+            }
+
+            toggleComplete(goalId) {
+                const goal = this.goals.find(g => g.id === goalId);
+                if (goal) {
+                    goal.completed = !goal.completed;
+                    this.saveGoals();
+                    this.renderGoals();
+                    this.updateStats();
+                    this.updateChart();
+                    this.showNotification(goal.completed ? 'Goal completed! 🎉' : 'Goal reopened', 
+                        goal.completed ? 'success' : 'info');
+                }
+            }
+
+            deleteGoal(goalId) {
+                if (confirm('Delete this goal?')) {
+                    this.goals = this.goals.filter(g => g.id !== goalId);
+                    this.saveGoals();
+                    this.renderGoals();
+                    this.updateStats();
+                    this.updateChart();
+                    this.showNotification('Goal deleted', 'warning');
+                }
+            }
+
+            filterGoals(filter) {
+                document.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('active'));
+                document.querySelector(`[data-filter="${filter}"]`).classList.add('active');
+                
+                const goalsContainer = document.getElementById('goalsContainer');
+                const goalCards = goalsContainer.querySelectorAll('.goal-card');
+                
+                goalCards.forEach(card => {
+                    const isCompleted = card.classList.contains('completed');
+                    card.style.display = 
+                        filter === 'all' || 
+                        (filter === 'active' && !isCompleted) || 
+                        (filter === 'completed' && isCompleted) ? 'block' : 'none';
+                });
+            }
+
+            renderGoals() {
+                const container = document.getElementById('goalsContainer');
+                container.innerHTML = '';
+
+                this.goals.forEach(goal => {
+                    const goalCard = this.createGoalCard(goal);
+                    container.appendChild(goalCard);
+                });
+            }
+
+            createGoalCard(goal) {
+                const card = document.createElement('div');
+                card.className = `goal-card ${goal.completed ? 'completed' : ''}`;
+                card.innerHTML = `
+                    <h3>${goal.title}</h3>
+                    <span class="category category-${goal.category}">${goal.category.replace('_', ' ').toUpperCase()}</span>
+                    ${goal.deadline ? `<p class="deadline"><i class="fas fa-calendar-alt"></i> Due: ${new Date(goal.deadline).toLocaleDateString()}</p>` : ''}
+                    <div class="goal-actions">
+                        <button class="btn-small ${goal.completed ? 'btn-reopen' : 'btn-complete'}" onclick="tracker.toggleComplete(${goal.id})">
+                            ${goal.completed ? '<i class="fas fa-undo"></i> Reopen' : '<i class="fas fa-check"></i> Complete'}
+                        </button>
+                        <button class="btn-small btn-delete" onclick="tracker.deleteGoal(${goal.id})">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+                return card;
+            }
+
+            updateStats() {
+                const total = this.goals.length;
+                const completed = this.goals.filter(g => g.completed).length;
+                const progress = total > 0 ? Math.round((completed / total) * 100) : 0;
+
+                document.getElementById('totalGoals').textContent = total;
+                document.getElementById('completedGoals').textContent = completed;
+                document.getElementById('progressPercent').textContent = progress + '%';
+            }
+
+            saveGoals() {
+                localStorage.setItem('goals', JSON.stringify(this.goals));
+            }
+
+            initChart() {
+                const ctx = document.getElementById('progressChart').getContext('2d');
+                this.chart = new Chart(ctx, {
+                    type: 'doughnut',
+                    data: {
+                        labels: ['Completed', 'Pending'],
+                        datasets: [{
+                            data: [0, 100],
+                            backgroundColor: ['#56ab2f', '#f8f9fa'],
+                            borderWidth: 0
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        plugins: { legend: { display: false } }
+                    }
+                });
+            }
+
+            updateChart() {
+                const total = this.goals.length;
+                const completed = this.goals.filter(g => g.completed).length;
+                this.chart.data.datasets[0].data = [completed, total - completed];
+                this.chart.update();
+            }
+
+            showNotification(message, type) {
+                const notification = document.createElement('div');
+                notification.className = `notification notification-${type}`;
+                notification.textContent = message;
+                document.body.appendChild(notification);
+                
+                setTimeout(() => notification.classList.add('show'), 100);
+                setTimeout(() => {
+                    notification.classList.remove('show');
+                    setTimeout(() => document.body.removeChild(notification), 300);
+                }, 3000);
+            }
+
+            handleMobileNav(tab) {
+                document.querySelectorAll('.nav-btn').forEach(btn => btn.classList.remove('active'));
+                document.querySelector(`[data-tab="${tab}"]`).classList.add('active');
+                
+                const sections = {
+                    overview: document.querySelector('.stats-grid'),
+                    add: document.querySelector('.add-goal-section'),
+                    goals: document.querySelector('.goals-section'),
+                    chart: document.querySelector('.chart-section')
+                };
+                sections[tab]?.scrollIntoView({ behavior: 'smooth' });
+            }
+        }
+
+        // Initialize app
+        const tracker = new SelfDevelopmentTracker();
+        window.tracker = tracker;
+    </script>
+</body>
+</html>
